@@ -106,7 +106,9 @@ def main():
             title = page.get("title", "")
             desc = plain(meta.get("ImageDescription", {}).get("value", ""))
             searchable = (title + " " + desc).lower()
+            # Only keep henna/mehndi photos explicitly describing visible hands.
             if not re.search(r"henna|mehndi", searchable): continue
+            if not re.search(r"\b(hand|hands|palm|palms|finger|fingers|wrist|wrists)\b", searchable): continue
             mime = info.get("mime", "")
             ext = {"image/jpeg":".jpg","image/png":".png","image/webp":".webp"}.get(mime)
             if not ext or (info.get("size", 0) and info["size"] > 18_000_000): continue
