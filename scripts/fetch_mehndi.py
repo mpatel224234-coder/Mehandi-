@@ -114,7 +114,7 @@ def main():
             if not re.search(r"\b(hand|hands|palm|palms|finger|fingers|wrist|wrists)\b", title_text): continue
             # Exclude portraits, people, clothing and event photos; gallery is for
             # close-up hand-design references, not general henna-related scenes.
-            reject = r"\b(face|head|portrait|woman|women|girl|girls|child|children|person|people|man|men|boy|boys|family|group|school|award|ceremony|event|wedding|dress|gown|shirt|suit|clothes|clothing|fashion|model|baby)\b"
+            reject = r"\b(face|head|portrait|woman|women|girl|girls|child|children|person|people|man|men|boy|boys|family|group|school|award|ceremony|event|wedding|dress|gown|shirt|suit|clothes|clothing|fashion|model|baby|camel|animal|dog|cat|horse|pet)\b|tigray|ethiopia|rod waddington"
             if re.search(reject, searchable): continue
             mime = info.get("mime", "")
             ext = {"image/jpeg":".jpg","image/png":".png","image/webp":".webp"}.get(mime)
