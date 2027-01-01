@@ -106,9 +106,12 @@ def main():
             title = page.get("title", "")
             desc = plain(meta.get("ImageDescription", {}).get("value", ""))
             searchable = (title + " " + desc).lower()
-            # Only keep henna/mehndi photos explicitly describing visible hands.
+            # Strict relevance gate: reject generic files (clothes, people, events,
+            # decorations) even if their long description happens to mention hands.
+            # The actual file title must identify a hand/palm/finger henna sample.
+            title_text = title.lower()
             if not re.search(r"henna|mehndi", searchable): continue
-            if not re.search(r"\b(hand|hands|palm|palms|finger|fingers|wrist|wrists)\b", searchable): continue
+            if not re.search(r"\b(hand|hands|palm|palms|finger|fingers|wrist|wrists)\b", title_text): continue
             mime = info.get("mime", "")
             ext = {"image/jpeg":".jpg","image/png":".png","image/webp":".webp"}.get(mime)
             if not ext or (info.get("size", 0) and info["size"] > 18_000_000): continue
