@@ -154,6 +154,57 @@ def main():
             print("Reusable photos downloaded so far:", len(accepted), flush=True)
         time.sleep(.12)
 
+    # Supplement Commons with Openverse's openly licensed photo catalogue.
+    # Search hand-focused phrases only; exclude NC/ND and non-photo media.
+    OV = "https://api.openverse.org/v1/images/"
+    ov_queries = ["henna hand", "mehndi hand", "henna palm hand", "mehndi hands closeup",
+                  "henna fingers hand", "bridal henna hands", "intricate henna hand"]
+    ov_seen = {x.get("page") for x in accepted}
+    for q in ov_queries:
+        if len(accepted) >= MAX_IMAGES: break
+        try:
+            data = S.get(OV, params={"q":q, "page_size":100,
+                "license":"cc0,by,by-sa", "image_type":"photo"}, timeout=45).json()
+            for hit in data.get("results", []):
+                if len(accepted) >= MAX_IMAGES: break
+                title = plain(hit.get("title", ""))
+                desc = plain(hit.get("description", ""))
+                text_all = (title + " " + desc).lower()
+                # Keep clearly titled hand/henna samples; reject people, clothes and scenes.
+                if not re.search(r"henna|mehndi", text_all): continue
+                if not re.search(r"\\b(hand|hands|palm|palms|finger|fingers|wrist|wrists)\\b", title.lower()): continue
+                if re.search(r"\\b(face|portrait|woman|women|girl|girls|child|children|person|people|group|wedding|dress|gown|suit|clothes|fashion|camel|animal|dog|cat|horse)\\b", text_all): continue
+                lic = (hit.get("license") or "").lower()
+                if lic not in ("cc0", "by", "by-sa"): continue
+                page = hit.get("foreign_landing_url") or hit.get("url")
+                thumb = hit.get("thumbnail") or hit.get("url")
+                if not page or page in ov_seen or not thumb: continue
+                try:
+                    response = S.get(thumb, timeout=45)
+                    response.raise_for_status()
+                    if len(response.content) < 2500 or len(response.content) > 1_500_000: continue
+                    mime = (hit.get("mimetype") or response.headers.get("Content-Type","")).lower()
+                    ext = ".png" if "png" in mime else ".webp" if "webp" in mime else ".jpg"
+                    digest = hashlib.sha1(page.encode("utf-8")).hexdigest()[:16]
+                    target = OUT / (digest + ext)
+                    target.write_bytes(response.content)
+                    author = plain(hit.get("creator") or "") or "Openverse contributor"
+                    lic_ver = hit.get("license_version") or ""
+                    lic_url = "https://creativecommons.org/publicdomain/zero/1.0/" if lic == "cc0" else ("https://creativecommons.org/licenses/by-sa/4.0/" if lic == "by-sa" else "https://creativecommons.org/licenses/by/4.0/")
+                    item = {"id":"OV-" + str(len(accepted)+1).zfill(4),
+                        "name": title or "Henna hand design", "by":author,
+                        "src":"images/"+target.name, "page":page,
+                        "license":lic.upper() + ((" " + lic_ver) if lic_ver else ""),
+                        "licenseUrl":lic_url, "cat":"Henna Art"}
+                    accepted.append(item); credits.append(f'{len(accepted)}. {item["name"]} — {author} — {item["license"]} ({lic_url}) — {page}')
+                    ov_seen.add(page)
+                except Exception as e:
+                    print("Openverse image skipped:", str(e)[:100])
+            print("Openverse reusable hand photos so far:", len(accepted), flush=True)
+            time.sleep(.25)
+        except Exception as e:
+            print("Openverse search issue", q, str(e)[:140])
+
     Path("images/gallery.json").write_text(json.dumps(accepted, ensure_ascii=False, indent=2), encoding="utf-8")
     Path("images/ATTRIBUTION.txt").write_text(
         "Wikimedia Commons photo credits and licences. Each photo links to its original file page.\n"
