@@ -172,8 +172,8 @@ def main():
                 text_all = (title + " " + desc).lower()
                 # Keep clearly titled hand/henna samples; reject people, clothes and scenes.
                 if not re.search(r"henna|mehndi", text_all): continue
-                if not re.search(r"\\b(hand|hands|palm|palms|finger|fingers|wrist|wrists)\\b", title.lower()): continue
-                if re.search(r"\\b(face|portrait|woman|women|girl|girls|child|children|person|people|group|wedding|dress|gown|suit|clothes|fashion|camel|animal|dog|cat|horse)\\b", text_all): continue
+                if not re.search(r"\b(hand|hands|palm|palms|finger|fingers|wrist|wrists)\\b", title.lower()): continue
+                if re.search(r"\b(face|portrait|woman|women|girl|girls|child|children|person|people|group|wedding|dress|gown|suit|clothes|fashion|camel|animal|dog|cat|horse)\\b", text_all): continue
                 lic = (hit.get("license") or "").lower()
                 if lic not in ("cc0", "by", "by-sa"): continue
                 page = hit.get("foreign_landing_url") or hit.get("url")
